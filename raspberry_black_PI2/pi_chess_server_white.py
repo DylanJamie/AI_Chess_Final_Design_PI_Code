@@ -710,6 +710,26 @@ def set_bot_difficulty():
             'status': 'error',
             'message': f'Failed to set bot difficulty: {str(e)}'
         }), 500
+
+# Display the dots for the player allow them to see the next posible moves
+@app.route('/api/legal-moves', methods=['POST'])
+def get_legal_moves():
+    """Return all legal destination squares for a given piece position"""
+    try:
+        data = request.get_json()
+        from_square = data.get('from')
+        if not from_square:
+            return jsonify({'status': 'error', 'message': 'Missing from square'}), 400
+
+        from_sq = chess.parse_square(from_square)
+        legal_targets = [
+            chess.square_name(move.to_square)
+            for move in board.legal_moves
+            if move.from_square == from_sq
+        ]
+        return jsonify({'status': 'success', 'legal_moves': legal_targets})
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
     
 def cleanup():
     """Cleanup resources"""
