@@ -1,4 +1,7 @@
+from importlib.resources import path
 import time
+
+from sympy import im
 import digitalio
 import board
 import random
@@ -52,6 +55,12 @@ class LCD:
         self.height = self.disp.height
         self.fonts = {}
 
+        def load_and_prepare_image(path, scaled_width, scaled_height, x, y, width, height):
+            img = Image.open(path)
+            img = img.resize((scaled_width, scaled_height), Image.BICUBIC)
+            img = img.crop((x, y, x + width, y + height))
+            
+            return img
 
         ######### Chess Board Code ###########
         self.chessback = Image.open("./images/8-bit_chess.png")
@@ -68,7 +77,6 @@ class LCD:
         self.chessback.putalpha(alpha)
         self.chessback = Image.alpha_composite(background, self.chessback)
         self.chessback = self.chessback.convert("RGB")
-
 
         ####### Victory Code #######
         self.victory = Image.open("./images/victory.webp")
@@ -93,12 +101,75 @@ class LCD:
         self.draw = self.draw.resize((scaled_width, scaled_height), Image.BICUBIC)
         self.draw = self.draw.crop((x, y, x + self.width, y + self.height))
 
-        ##### Player Icon #######
-        self.player_icon = Image.open("./images/chess_icon.png")
-        self.player_icon = self.player_icon.resize((scaled_width, scaled_height), Image.BICUBIC)
-        self.player_icon = self.player_icon.crop((x, y, x + self.width, y + self.height))
 
+        ### LOAD NNUE MODEL IMAGES ###
+        ##### BOBBY FISCHER ######
+        self.Bobby_Fischer = load_and_prepare_image(
+            "./images/Bobby_Fischer.png", scaled_width, scaled_height, x, y, self.width, self.height)
 
+        ##### BOBBY FISCHER ######
+        self.Boris_Spassky = load_and_prepare_image(
+            "./images/Boris_Spassky.png", scaled_width, scaled_height, x, y, self.width, self.height )
+        
+        ##### HOU YIFAN ######
+        self.Hou_Yifan = load_and_prepare_image(
+            "./images/Hou_Yifan.png", scaled_width, scaled_height, x, y, self.width, self.height)
+        
+        ##### JUDIT POLGAR ######
+        self.Judit_Polgar = load_and_prepare_image(
+            "./images/Judit_Polgar.png", scaled_width, scaled_height, x, y, self.width, self.height)
+        
+        ##### KRUSH ######
+        self.krush = load_and_prepare_image(
+            "./images/Krush.png", scaled_width, scaled_height, x, y, self.width, self.height)
+
+        ##### NAKAMURA ######
+        self.Nakamura = load_and_prepare_image(
+            "./images/Nakamura.png", scaled_width, scaled_height, x, y, self.width, self.height)
+
+        ##### VISWANATHAN ANAND #####
+        self.Viswanathan_Anand = load_and_prepare_image(
+            "./images/Viswanathan_Anand.png", scaled_width, scaled_height, x, y, self.width, self.height)
+
+        ##### MAGNUS CARLSEN #####
+        self.Magnus_Carlsen = load_and_prepare_image(
+            "./images/Magnus_Carlsen.png", scaled_width, scaled_height, x, y, self.width, self.height)
+        
+
+        # ###### NNUE: Bobby_Fischer ########
+        # self.Bobby_Fischer = Image.open("./images/Bobby_Fischer.png")
+        # self.Bobby_Fischer = self.Bobby_Fischer.resize((scaled_width, scaled_height), Image.BICUBIC)
+        # self.Bobby_Fischer = self.Bobby_Fischer.crop((x, y, x + self.width, y + self.height))
+
+        # ###### NNUE: Boris_Spassky ########
+        # self.Boris_Spassky = Image.open("./images/Boris_Spassky.png")
+        # self.Boris_Spassky = self.Boris_Spassky.resize((scaled_width, scaled_height), Image.BICUBIC)
+        # self.Boris_Spassky = self.Boris_Spassky.crop((x, y, x + self.width, y + self.height))
+
+        # ###### NNUE: Hou_Yifan ########
+        # self.Hou_Yifan = Image.open("./images/Hou_Yifan.png")
+        # self.Hou_Yifan = self.Hou_Yifan.resize((scaled_width, scaled_height), Image.BICUBIC)
+        # self.Hou_Yifan = self.Hou_Yifan.crop((x, y, x + self.width, y + self.height))
+
+        # ###### NNUE: Judit_Polgar ########
+        # self.Judit_Polgar = Image.open("./images/Judit_Polgar.png")
+        # self.Judit_Polgar = self.Judit_Polgar.resize((scaled_width, scaled_height), Image.BICUBIC)
+        # self.Judit_Polgar = self.Judit_Polgar.crop((x, y, x + self.width, y + self.height))
+
+        # ###### NNUE: Krush ########
+        # self.krush = Image.open("./images/Krush.png")
+        # self.krush = self.krush.resize((scaled_width, scaled_height), Image.BICUBIC)
+        # self.krush = self.krush.crop((x, y, x + self.width, y + self.height))
+
+        # ###### NNUE: Nakamura ########
+        # self.Nakamura = Image.open("./images/Nakamura.png")
+        # self.Nakamura = self.Nakamura.resize((scaled_width, scaled_height), Image.BICUBIC)
+        # self.Nakamura = self.Nakamura.crop((x, y, x + self.width, y + self.height))
+
+        # ###### NNUE: Viswanathan_Anand ########
+        # self.Viswanathan_Anand = Image.open("./images/Viswanathan_Anand.png")
+        # self.Viswanathan_Anand = self.Viswanathan_Anand.resize((scaled_width, scaled_height), Image.BICUBIC)
+        # self.Viswanathan_Anand = self.Viswanathan_Anand.crop((x, y, x + self.width, y + self.height))
 
     def get_box(self, draw, text, font):
         bbox = draw.multiline_textbbox((0, 0), text, font=font)
@@ -190,6 +261,31 @@ class LCD:
 
             case "off":
                 self.turn_off()
+            
+            case "Bobby_Fischer":
+                self.disp.image(self.Bobby_Fischer)
+            
+            case "Boris_Spassky":
+                self.disp.image(self.Boris_Spassky)
+
+            case "Hou_Yifan":
+                self.disp.image(self.Hou_Yifan)
+            
+            case "Judit_Polgar":
+                self.disp.image(self.Judit_Polgar)
+            
+            case "Krush":
+                self.disp.image(self.krush)
+
+            case "Nakamura":
+                self.disp.image(self.Nakamura)
+
+            case "Viswanathan_Anand":
+                self.disp.image(self.Viswanathan_Anand)
+            
+            case "Magnus_Carlsen":
+                self.disp.image(self.Magnus_Carlsen)
+                
 
             case _:
                 self.show_draw()
