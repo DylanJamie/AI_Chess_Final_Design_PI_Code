@@ -35,6 +35,7 @@ NAKAMURA_NNUE_PATH = os.path.join(NNUE_BASE_DIR, 'nakamura.nnue')
 KRUSH_NNUE_PATH = os.path.join(NNUE_BASE_DIR, 'krush.nnue')
 POLGAR_NNUE_PATH = os.path.join(NNUE_BASE_DIR, 'polgar.nnue')
 ANAND_NNUE_PATH = os.path.join(NNUE_BASE_DIR, 'anand.nnue')
+STOCKFISH_NNUE_PATH = os.path.join(NNUE_BASE_DIR, 'nn-computer01.nnue')
 
 # Create Socket Port
 HOST = "127.0.0.1"
@@ -676,6 +677,8 @@ def set_bot_difficulty():
                 nnue_path = POLGAR_NNUE_PATH
             elif nnue_model == 'anand':
                 nnue_path = ANAND_NNUE_PATH
+            elif nnue_model == 'stockfish':
+                nnue_path = STOCKFISH_NNUE_PATH
             else:  # default to carlsen
                 nnue_path = CARLSEN_NNUE_PATH
             
