@@ -79,36 +79,54 @@ def get_board_state():
             board_state[square_name] = piece_symbol
     return board_state
 
-def is_valid_move(from_square, to_square, piece_code):
-    """Validate if a move is legal"""
+def is_valid_move(from_square, to_square, piece_code=None):
+    """Validate if a move is legal, including promotions"""
     try:
-        # Validate the moves the engine or player is trying to make
-        print(f"Validating move: {from_square} to {to_square}")
+        print(f"Validating move: {from_square} to {to_square}, piece_code: {piece_code}")
         
         from_sq = chess.parse_square(from_square)
-        to_sq = chess.parse_square(to_square)
-        move = chess.Move(from_sq, to_sq)
+        to_sq   = chess.parse_square(to_square)
         
+        # Detect pawn promotion and attach the correct piece type
+        piece = board.piece_at(from_sq)
+        promotion = None
+        if piece and piece.piece_type == chess.PAWN:
+            if (piece.color == chess.WHITE and chess.square_rank(to_sq) == 7) or \
+               (piece.color == chess.BLACK and chess.square_rank(to_sq) == 0):
+                promo_map = {'q': chess.QUEEN, 'r': chess.ROOK,
+                             'b': chess.BISHOP, 'n': chess.KNIGHT}
+                promotion = promo_map.get(str(piece_code).lower(), chess.QUEEN)
+
+        move = chess.Move(from_sq, to_sq, promotion=promotion)
         print(f"Move in legal moves: {move in board.legal_moves}")
         return move in board.legal_moves
     except Exception as e:
         print(f"Move validation error: {e}")
         return False
 
-def make_move(from_square, to_square):
+def make_move(from_square, to_square, piece_code=None):
+    """Make a move on the board, with promotion support"""
     print("!!!!!!!!!!!!!!!!MAKE_MOVE!!!!!!!!!!!!!")
-    """Make a move on the board"""
     try:
-        # Actually make the Move
         from_sq = chess.parse_square(from_square)
         to_sq = chess.parse_square(to_square)
-        move = chess.Move(from_sq, to_sq)
+        
+        # Check if this is a pawn promotion
+        piece = board.piece_at(from_sq)
+        promotion = None
+        if piece and piece.piece_type == chess.PAWN:
+            if (piece.color == chess.WHITE and chess.square_rank(to_sq) == 7) or \
+               (piece.color == chess.BLACK and chess.square_rank(to_sq) == 0):
+                promo_map = {'q': chess.QUEEN, 'r': chess.ROOK, 'b': chess.BISHOP, 'n': chess.KNIGHT}
+                promotion = promo_map.get(str(piece_code).lower(), chess.QUEEN)
+
+        move = chess.Move(from_sq, to_sq, promotion=promotion)
         
         if move in board.legal_moves:
             board.push(move)
             return True
         return False
-    
+        
     except Exception as e:
         print(f"Error making move: {e}")
         return False
@@ -289,7 +307,7 @@ def handle_move():
             }), 400
         
         # Make the move
-        if make_move(from_square, to_square):
+        if make_move(from_square, to_square, piece):
             # Check if game is over
             game_over = board.is_game_over()
             winner = None
@@ -330,6 +348,7 @@ def handle_move():
                 'board_state': get_board_state(),
                 'game_over': game_over,
                 'winner': winner,
+                'is_check': board.is_check(),
                 'current_player': 'black' if current_player == 'white' else 'white'
             })
         else:
@@ -399,7 +418,9 @@ def handle_engine_move():
                 'board_state': get_board_state(),
                 'game_over': True,
                 'winner': winner,
-                'message': 'Game is over'
+                'message': 'Game is over',
+                'is_check': board.is_check(),
+                'current_player': current_player
             }), 200
         
         # Get game_speed from request (default to 10 if not provided)
@@ -454,7 +475,9 @@ def handle_engine_move():
                 'engine_move': engine_move,
                 'board_state': get_board_state(),
                 'game_over': game_over,
-                'winner': winner
+                'winner': winner,
+                'is_check': board.is_check(),
+                'current_player': 'black' if current_player == 'white' else 'white'
             })
         else:
             # If engine move failed, try to check if engine is still alive
@@ -689,7 +712,27 @@ def trigger_loss():
     s1.sendall(b"lose\n")
     s2.sendall(b"lose\n")
     return jsonify({"status": "success", "message": "lose animation triggered"}), 200
-    
+
+# get all the legal moves to display to the player (the dots)
+@app.route('/api/legal-moves', methods=['POST'])
+def get_legal_moves():
+    """Return all legal destination squares for a given piece position"""
+    try:
+        data = request.get_json()
+        from_square = data.get('from')
+        if not from_square:
+            return jsonify({'status': 'error', 'message': 'Missing from square'}), 400
+
+        from_sq = chess.parse_square(from_square)
+        legal_targets = [
+            chess.square_name(move.to_square)
+            for move in board.legal_moves
+            if move.from_square == from_sq
+        ]
+        return jsonify({'status': 'success', 'legal_moves': legal_targets})
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
 def cleanup():
     """Cleanup resources"""
     global engine
